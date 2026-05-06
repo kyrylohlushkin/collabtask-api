@@ -4,8 +4,10 @@ from app.routers import auth, projects, members, tasks, comments, notifications,
 
 from app.core.config import settings
 
+# Initialize FastAPI app with centralized configuration
 app = FastAPI(title=settings.PROJECT_NAME)
 
+# Register API modules
 app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(members.router)
@@ -23,4 +25,7 @@ def root():
 
 @app.get("/health")
 def health():
+    """
+    Liveness probe for orchestration tools (Docker).
+    """
     return {"status": "ok"}
