@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:16
+    container_name: collabtask_db
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: collabtask
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5435:5432"
+
+  app:
+    build: .
+    container_name: collabtask_api
+    depends_on:
+      - db
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  postgres_data:
