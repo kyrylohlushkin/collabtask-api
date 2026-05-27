@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Enum, ForeignKey
+from sqlalchemy import Column, Integer, String, DateTime, Enum, ForeignKey, Float
 from sqlalchemy.orm import relationship
 from enum import Enum as PyEnum
 from datetime import datetime, timezone
@@ -76,7 +76,27 @@ class Task(Base):
         onupdate=datetime.now(timezone.utc),
         nullable=True
     )
+    estimated_hours = Column(
+        Float,
+        nullable=False,
+        default=0.0
+    )
+    actual_hours = Column(
+        Float,
+        nullable=True
+    )
+    time_optimistic = Column(
+        Float
+    )
+    time_realistic = Column(
+        Float
+    )
+    time_pessimistic = Column(
+        Float
+    )
 
+    parent_dependencies = relationship("TaskDependency", foreign_keys="[TaskDependency.parent_task_id]", back_populates="parent_task", cascade="all, delete-orphan")
+    child_dependencies = relationship("TaskDependency", foreign_keys="[TaskDependency.child_task_id]", back_populates="child_task", cascade="all, delete-orphan")
     project = relationship('Project', back_populates='tasks')
     creator = relationship('User', foreign_keys=[creator_id], back_populates='created_tasks')
     assignee = relationship('User', foreign_keys=[assignee_id], back_populates='assigned_tasks')

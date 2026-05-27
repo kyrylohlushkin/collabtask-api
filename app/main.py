@@ -1,6 +1,6 @@
 from fastapi import FastAPI
-from app.models import user, project, membership, task, comment, notification, file_attachment, audit_log
-from app.routers import auth, projects, members, tasks, comments, notifications, files, audit_logs
+from app.models import user, project, membership, task, comment, notification, file_attachment, audit_log, task_dependency
+from app.routers import auth, projects, members, tasks, comments, notifications, files, audit_logs, pert
 
 from app.core.config import settings
 
@@ -16,6 +16,7 @@ app.include_router(comments.router)
 app.include_router(notifications.router)
 app.include_router(files.router)
 app.include_router(audit_logs.router)
+app.include_router(pert.router)
 
 
 @app.get('/')
