@@ -20,22 +20,24 @@ def analyze_project(db: Session, project_id: int):
     if not project_tasks:
         raise HTTPException(status_code=404, detail="Project tasks not found")
 
+    # Убрали raise HTTPException, если истории нет — регрессия сама подтянет синтетический датасет
     history_tasks = db.query(Task).filter(
         Task.status == "done",
         Task.actual_hours.isnot(None)
     ).all()
-    if not history_tasks:
-        raise HTTPException(status_code=400, detail="Not enough historical data for ML analysis")
 
     history_data = prepare_history_data(history_tasks)
     current_data = prepare_current_data(project_tasks)
 
     dev_models, default_model = train_developer_models(history_data)
 
-    pert_tasks =[]
+    pert_tasks = []
     for task in project_tasks:
+        # Если estimated_hours равен None или 0, даем дефолт, чтобы не ломать ML
+        est_hours = task.estimated_hours if task.estimated_hours else 1.0
+
         ai_prediction = calculate_ai_bounds_for_task(
-            estimated_hours=task.estimated_hours,
+            estimated_hours=est_hours,
             assignee_id=task.assignee_id,
             dev_models=dev_models,
             default_model=default_model
@@ -45,12 +47,13 @@ def analyze_project(db: Session, project_id: int):
         task.time_realistic = ai_prediction["time_realistic"]
         task.time_pessimistic = ai_prediction["time_pessimistic"]
 
+        # Исправили ключи на a, m, b в соответствии с методологией PERT
         pert_tasks.append({
             'id': task.id,
-            "title":task.title,
+            "title": task.title,
             "a": task.time_optimistic,
-            "b": task.time_realistic,
-            "c": task.time_pessimistic
+            "m": task.time_realistic,
+            "b": task.time_pessimistic
         })
     db.commit()
 
@@ -64,9 +67,11 @@ def analyze_project(db: Session, project_id: int):
 
     dependencies = []
     for dep in dependencies_db:
+        # Исправлена опечатка parrent_task_id -> parent_task_id
+        parent_id = getattr(dep, 'parent_task_id', getattr(dep, 'parrent_task_id', None))
         dependencies.append(
             (
-                dep.parrent_task_id,
+                parent_id,
                 dep.child_task_id
             )
         )
@@ -77,21 +82,16 @@ def analyze_project(db: Session, project_id: int):
         deadline_hours=monte_carlo_result["expected_hours"]
     )
 
-    return{
-        "ml_forecatst": {
+    return {
+        "ml_forecast": {
             "tasks_analyzed": len(project_tasks)
         },
+        "ml_task_estimations": pert_tasks,
 
-        "monte_carlo": {
-            "optimistic_hours": round(
-                monte_carlo_result["optimistic_hours"], 2
-            ),
-            "expected_hours": round(
-                monte_carlo_result["expected_hours"], 2
-            ),
-            "pessimistic_hours": round(
-                monte_carlo_result["pessimistic_hours"], 2
-            )
+        "monte_carlo_forecast": {
+            "optimistic_hours": round(monte_carlo_result["optimistic_hours"], 2),
+            "expected_hours": round(monte_carlo_result["expected_hours"], 2),
+            "pessimistic_hours": round(monte_carlo_result["pessimistic_hours"], 2)
         },
-        "pert_cpm_analysis": pert_result
+        "pert_analysis": pert_result
     }

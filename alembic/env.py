@@ -16,6 +16,7 @@ from app.models import (
     notification,
     file_attachment,
     audit_log,
+    task_dependency
 )
 
 # this is the Alembic Config object, which provides

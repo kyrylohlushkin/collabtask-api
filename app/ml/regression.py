@@ -68,5 +68,5 @@ def train_developer_models(history_tasks = List[Dict]) -> Tuple[Dict, Dict]:
             g_std = np.std(residuals)
         else:
             g_std = 3.5
-        default_model = {'model': model, 'std_dev': g_std}
+        default_model = {'model': g_model, 'std_dev': g_std}
         return developer_models, default_model

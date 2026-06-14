@@ -37,7 +37,7 @@ def calculate_ai_bounds_for_task(estimated_hours: float, assignee_id:int, dev_mo
     b = m + 2.0 * std_dev
 
     return {
-        "time_optimistic": round(max(0.1, a), 1),
-        "time_realistic": round(m, 1),
-        "time_pessimistic": round(b, 1)
+        "time_optimistic": float(round(max(0.1, a), 1)),
+        "time_realistic": float(round(m, 1)),
+        "time_pessimistic": float(round(b, 1))
     }
