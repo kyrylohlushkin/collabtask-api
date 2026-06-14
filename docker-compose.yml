@@ -24,6 +24,7 @@ services:
       - "8000:8000"
     volumes:
       - ./uploads:/app/uploads
+      - ./alembic/versions:/app/alembic/versions
 
 volumes:
   postgres_data:

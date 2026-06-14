@@ -11,3 +11,6 @@ python-multipart
 pydantic[email]
 pytest
 httpx
+scikit-learn
+numpy
+pandas

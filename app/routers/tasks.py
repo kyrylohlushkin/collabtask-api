@@ -7,6 +7,8 @@ from app.models.task import Task
 from app.models.audit_log import AuditLog
 from app.models.notification import Notification
 from app.models.membership import Membership
+from app.models.task_dependency import TaskDependency
+
 from app.schemas.task import TaskCreate, TaskUpdate, TaskResponse, TaskPriority, TaskStatus
 from app.dependencies.rbac import get_current_user, get_project_membership
 
@@ -198,3 +200,70 @@ def delete_task(
     db.commit()
 
     return {"message": "Task deleted."}
+
+
+@router.post("/{project_id}/tasks/{parent_task_id}/dependencies/{child_task_id}")
+def create_task_dependency(
+        project_id: int,
+        parent_task_id: int,
+        child_task_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    parent_task = db.query(Task).filter(
+        Task.id == parent_task_id,
+        Task.project_id == project_id
+    ).first()
+
+    child_task = db.query(Task).filter(
+        Task.id == child_task_id,
+        Task.project_id == project_id
+    ).first()
+
+    if not parent_task:
+        raise HTTPException(
+            status_code=404,
+            detail="Parent task not found"
+        )
+
+    if not child_task:
+        raise HTTPException(
+            status_code=404,
+            detail="Child task not found"
+        )
+    existing = db.query(TaskDependency).filter(
+        TaskDependency.parent_task_id == parent_task_id,
+        TaskDependency.child_task_id == child_task_id
+    ).first()
+    if existing:
+        raise HTTPException(
+            status_code=400,
+            detail="Dependency already exists"
+        )
+    dependency = TaskDependency(
+        parent_task_id=parent_task_id,
+        child_task_id=child_task_id
+    )
+
+    db.add(dependency)
+    db.commit()
+
+    return {
+        "message": "Dependency created",
+        "parent_task_id": parent_task_id,
+        "child_task_id": child_task_id
+    }
+
+
+@router.get("/{project_id}/dependencies")
+def get_project_dependencies(
+        project_id: int,
+        db: Session = Depends(get_db),
+        current_user: User = Depends(get_current_user)
+):
+    deps = (
+        db.query(TaskDependency)
+        .join(Task, Task.id == TaskDependency.parent_task_id)
+        .filter(Task.project_id == project_id).all()
+    )
+    return deps
